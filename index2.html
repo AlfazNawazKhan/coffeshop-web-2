@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cha & Code | 3D Coffee Experience</title>
+    <style>
+        :root {
+            --primary: #d4a373;
+            --dark: #1e1e1e;
+            --glass: rgba(255, 255, 255, 0.05);
+            --border: rgba(255, 255, 255, 0.1);
+            --text: #faedcd;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        
+        body { 
+            background-color: var(--dark); 
+            color: var(--text); 
+            overflow-x: hidden; 
+        }
+
+        /* 3D Canvas Background */
+        #canvas-container {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100vh;
+            z-index: -1;
+            opacity: 0.6;
+        }
+
+        /* Navigation */
+        nav {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 1.5rem 5%;
+            backdrop-filter: blur(10px);
+            position: fixed; width: 100%; z-index: 100;
+        }
+        .logo { font-size: 1.5rem; font-weight: bold; color: var(--primary); letter-spacing: 2px; }
+        .nav-links a { color: var(--text); text-decoration: none; margin-left: 2rem; transition: 0.3s; }
+        .nav-links a:hover { color: var(--primary); }
+
+        /* Hero Section */
+        header {
+            height: 100vh;
+            display: flex; flex-direction: column; justify-content: center;
+            padding: 0 5%;
+            max-width: 600px;
+        }
+        h1 { font-size: clamp(2.5rem, 5vw, 4rem); line-height: 1.1; margin-bottom: 1rem; }
+        p { font-size: 1.1rem; opacity: 0.8; margin-bottom: 2rem; }
+        .btn {
+            display: inline-block; padding: 1rem 2rem;
+            background: var(--primary); color: var(--dark);
+            text-decoration: none; font-weight: bold; border-radius: 50px;
+            width: fit-content; transition: 0.3s;
+        }
+        .btn:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(212, 163, 115, 0.3); }
+
+        /* Menu Grid */
+        .menu-section { padding: 5rem 5%; }
+        .section-title { font-size: 2rem; margin-bottom: 3rem; color: var(--primary); }
+        .grid {
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); 
+            gap: 2rem;
+        }
+        .card {
+            background: var(--glass);
+            border: 1px solid var(--border);
+            padding: 2rem; border-radius: 15px;
+            backdrop-filter: blur(5px);
+            transition: 0.3s;
+        }
+        .card:hover { transform: translateY(-5px); border-color: var(--primary); }
+        .price { font-size: 1.5rem; color: var(--primary); font-weight: bold; margin-top: 1rem; display: block; }
+        .tag { font-size: 0.8rem; opacity: 0.6; text-transform: uppercase; letter-spacing: 1px; }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            header { align-items: center; text-align: center; }
+            .nav-links { display: none; } /* Simplified for demo */
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Background Container -->
+    <div id="canvas-container"></div>
+
+    <nav>
+        <div class="logo">CHA & CODE</div>
+        <div class="nav-links">
+            <a href="#">Home</a>
+            <a href="#menu">Menu</a>
+            <a href="#">Locations</a>
+        </div>
+    </nav>
+
+    <header>
+        <h1>Brewed in Bangladesh,<br>Coded with Love.</h1>
+        <p>Experience premium Tandoori Chai and artisanal coffee in a vibe-coded environment. Perfect for developers and dreamers.</p>
+        <a href="#menu" class="btn">View Menu</a>
+    </header>
+
+    <section id="menu" class="menu-section">
+        <h2 class="section-title">Signature Menu</h2>
+        <div class="grid">
+            <div class="card">
+                <span class="tag">Best Seller</span>
+                <h3>Tandoori Chai</h3>
+                <p>Traditional clay pot brew with authentic spices.</p>
+                <span class="price">৳ 120</span>
+            </div>
+            <div class="card">
+                <span class="tag">Hot</span>
+                <h3>Dhaka Espresso</h3>
+                <p>Strong, bold shot inspired by the city's energy.</p>
+                <span class="price">৳ 250</span>
+            </div>
+            <div class="card">
+                <span class="tag">Cold</span>
+                <h3>Sylhet Cold Brew</h3>
+                <p>Smooth, tea-infused cold brew with citrus notes.</p>
+                <span class="price">৳ 320</span>
+            </div>
+            <div class="card">
+                <span class="tag">Snack</span>
+                <h3>Dev's Samosa</h3>
+                <p>Spiced potato pastry, perfect debugging fuel.</p>
+                <span class="price">৳ 80</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Three.js from CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <script>
+        // SCENE SETUP
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        // Fog to blend floor into background
+        scene.fog = new THREE.FogExp2(0x1e1e1e, 0.035);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // Performance optimization
+        container.appendChild(renderer.domElement);
+
+        // LIGHTING
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+        scene.add(ambientLight);
+
+        const pointLight = new THREE.PointLight(0xd4a373, 1, 100);
+        pointLight.position.set(5, 5, 5);
+        scene.add(pointLight);
+
+        const spotLight = new THREE.SpotLight(0xffeedd, 0.8);
+        spotLight.position.set(-5, 10, 0);
+        scene.add(spotLight);
+
+        // PROCEDURAL COFFEE CUP (No external assets needed)
+        const cupGroup = new THREE.Group();
+
+        // Cup Body
+        const geometry = new THREE.CylinderGeometry(1.2, 1, 2.5, 32);
+        const material = new THREE.MeshStandardMaterial({ 
+            color: 0xeeeeee, 
+            roughness: 0.3,
+            metalness: 0.1
+        });
+        const cup = new THREE.Mesh(geometry, material);
+        cupGroup.add(cup);
+
+        // Coffee Liquid
+        const liquidGeo = new THREE.CircleGeometry(1.1, 32);
+        const liquidMat = new THREE.MeshStandardMaterial({ color: 0x3b2417, roughness: 0.1 });
+        const liquid = new THREE.Mesh(liquidGeo, liquidMat);
+        liquid.rotation.x = -Math.PI / 2;
+        liquid.position.y = 1.2;
+        cupGroup.add(liquid);
+
+        // Handle
+        const handleGeo = new THREE.TorusGeometry(0.6, 0.15, 16, 32, Math.PI);
+        const handle = new THREE.Mesh(handleGeo, material);
+        handle.position.set(1.2, 0, 0);
+        handle.rotation.z = Math.PI / 2;
+        cupGroup.add(handle);
+
+        // Steam Particles (Simple Spheres)
+        const steamGroup = new THREE.Group();
+        const steamGeo = new THREE.SphereGeometry(0.1, 8, 8);
+        const steamMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3 });
+        
+        for(let i=0; i<15; i++) {
+            const particle = new THREE.Mesh(steamGeo, steamMat.clone());
+            particle.position.set(
+                (Math.random() - 0.5) * 0.8,
+                1.5 + Math.random() * 2,
+                (Math.random() - 0.5) * 0.8
+            );
+            particle.userData = { speed: 0.01 + Math.random() * 0.02, startY: particle.position.y };
+            steamGroup.add(particle);
+        }
+        cupGroup.add(steamGroup);
+
+        scene.add(cupGroup);
+        camera.position.z = 6;
+        camera.position.y = 2;
+        camera.lookAt(0, 0, 0);
+
+        // INTERACTION & ANIMATION
+        let mouseX = 0;
+        let mouseY = 0;
+
+        document.addEventListener('mousemove', (e) => {
+            mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+            mouseY = -(e.clientY / window.innerHeight) * 2 + 1;
+        });
+
+        // Touch support for mobile
+        document.addEventListener('touchmove', (e) => {
+            mouseX = (e.touches[0].clientX / window.innerWidth) * 2 - 1;
+            mouseY = -(e.touches[0].clientY / window.innerHeight) * 2 + 1;
+        });
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Smooth rotation based on mouse/touch
+            cupGroup.rotation.y += 0.005;
+            cupGroup.rotation.y += (mouseX * 0.5 - cupGroup.rotation.y) * 0.05;
+            cupGroup.rotation.x += (mouseY * 0.3 - cupGroup.rotation.x) * 0.05;
+
+            // Animate Steam
+            steamGroup.children.forEach(p => {
+                p.position.y += p.userData.speed;
+                p.material.opacity -= 0.005;
+                
+                // Reset particle when faded or too high
+                if (p.material.opacity <= 0 || p.position.y > 4) {
+                    p.position.y = p.userData.startY;
+                    p.material.opacity = 0.3;
+                    p.position.x = (Math.random() - 0.5) * 0.8;
+                    p.position.z = (Math.random() - 0.5) * 0.8;
+                }
+            });
+
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        // RESPONSIVE HANDLER
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            
+            // Adjust camera distance for mobile
+            if(window.innerWidth < 768) {
+                camera.position.z = 8;
+            } else {
+                camera.position.z = 6;
+            }
+        });
+    </script>
+</body>
+</html>
